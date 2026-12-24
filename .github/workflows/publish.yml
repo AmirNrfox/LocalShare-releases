@@ -1,0 +1,21 @@
+# تکه‌های exe رو کنار هم می‌ذاره، امضا رو با کلید عمومی می‌سنجه و بعد منتشر می‌کنه
+name: Publish
+on:
+  push:
+    branches: [upload]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cat parts/LocalShare.exe.* > LocalShare.exe
+      - run: node verify.js
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p 'JSON.parse(require("fs").readFileSync("latest.json")).version')
+          node -p 'JSON.parse(require("fs").readFileSync("latest.json")).notes' > notes.md
+          gh release create "v$v" LocalShare.exe latest.json latest.json.sig --target main --title "LocalShare $v" --notes-file notes.md
+          git push origin --delete upload
